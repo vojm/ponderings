@@ -1,6 +1,8 @@
 # Ponderings
 
-A personal vault of random queries, half-formed research questions, and exploratory notes.
+A public digital garden of work-in-progress research questions, random queries, and exploratory notes—written in plain English first, with key technical terms kept alongside as breadcrumbs to dig deeper later.
+
+If any of these thoughts spark an idea or overlap with what you're working on, feel free to open an issue or reach out!
 
 Designed to be read directly on GitHub or opened straight in **Obsidian** (flat Markdown notes with YAML frontmatter and `[[wikilinks]]`).
 
