@@ -7,7 +7,7 @@ tags:
   - graphs
   - video-understanding
   - computer-vision
-  - agentic-memory
+  - memory
 related:
   - "[[2026-12-31-conversation-compression-and-migration]]"
 ---
@@ -15,67 +15,64 @@ related:
 # Graphs for Continuous-Frame VLM Context & Relationship Analysis
 
 ## Original Question
-> As agentic conversations and multimodal streams grow, sifting through long context reduces token and resource efficiency. What if we use an Obsidian-style vault or graph DB to store context—and more specifically, how can continuous video frames have context extracted and their relationships analyzed more efficiently with the help of graphs for VLMs?
+> As agentic conversations and visual streams grow, sifting through long context reduces token and resource efficiency. What if we use an Obsidian-style vault or graph DB to store context—and more specifically, how can continuous video frames have context extracted and their relationships analyzed more efficiently with the help of graphs for vision-language models (VLMs)?
 
-*Scope decision:* Skip adding a graph-memory vault to the Tarot framework (unnecessary complexity there). Keep this question focused on **continuous-frame VLM analytics**.
+*Scope decision:* Keep the Tarot framework simple (don't force a graph vault onto it). Focus this thought specifically on **analyzing continuous video frames with VLMs**.
 
 ---
 
 ## Core Intuition
 
-VLMs and graphs have complementary strengths and weaknesses:
-- **VLMs** turn images into flat 1D patch sequences—great at local, fuzzy semantics, weak at persistent entity identity across time, spatial/relational binding, and holding thousands of frames in context.
-- **Graphs** are weak at raw visual nuance, but strong at explicit identity, topology, temporal intervals, and cheap multi-hop traversal.
+Vision models and graphs fail in opposite ways, which is why combining them makes sense:
+- **VLMs** turn images into a flat list of small image tiles (patch tokens). They are great at understanding the vibe and meaning of a single moment, but bad at keeping track of the same objects over a long time, tracking who did what to whom, or holding thousands of video frames in memory at once.
+- **Graphs** can't "see" subtle visual details, but they are great at keeping persistent identities, recording who interacted with what over time, and searching across long histories cheaply.
 
-Rather than pure VLM (too slow/expensive on video) or pure classical CV (too brittle on compositional/long-tail semantics), effective VLM analytics usually becomes a **hybrid CV + VLM cascade**.
+Running a heavy VLM on every video frame is way too slow and expensive. Traditional computer vision (CV) models are fast, but can't understand nuanced, contextual, or newly invented patterns. So the sweet spot is a **two-stage mix of fast CV + selective VLM reasoning**.
 
 ---
 
-## Candidate Pipeline: Continuous Frames → Efficient Relational Graph
+## How the Pipeline Would Work
 
 ```text
-Continuous Stream (30 FPS)
+Continuous Video (e.g. 30 frames/sec)
    │
-   ▼  1. Event-Driven Gating (embedding drift / motion spikes; drop ~95% redundant frames)
+   ▼  1. Skip repetitive frames that barely changed (change-point gating)
 Keyframes
    │
-   ▼  2. Lightweight Tracking + Modality Extraction (YOLO/SAM 2 + OCR/ASR)
-Persistent Entity Nodes (single ID across frames)
+   ▼  2. Keep the same ID on each person/object across frames (entity tracking)
+         + pull on-screen text (OCR) and speech (ASR)
+Persistent Nodes
    │
-   ▼  3. Incremental Graph Diffs (open/close temporal interval edges + raw-frame pointers)
-Spatio-Temporal Event Graph
+   ▼  3. Record only when relationships start/stop (temporal interval edges)
+         + save links back to the exact original frames (raw-frame pointers)
+Timeline Graph
    │
-   ▼  4. Two-Speed Analysis (fast graph queries → selective VLM zoom-in on raw crops)
-High-Level Reasoning / Flags / QA
+   ▼  4. Search the graph first → send ONLY flagged raw frames to a strong VLM
+Final Analysis
 ```
 
-Key design principle: **Treat the graph as a navigation index back to raw pixels, not a lossy replacement for them.** Every node and temporal edge (`t_start`, `t_end`) stores pointers (`frame_id`, `bbox`, `clip_uri`) so a strong VLM can re-inspect original high-res frames only when the graph surfaces a candidate event.
+**Core rule:** Treat the graph as a **map / table of contents back to the raw video**, not a permanent replacement for the video. Every node and connection stores where to find the exact original frame and region (bounding box) so a VLM can "zoom back in" on the real pixels when needed.
 
 ---
 
-## Critical Counterpoints & Risks
+## Watch-Outs & Risks
 
-1. **Write-time cost & KV-cache trade-offs:** Extracting and maintaining graphs shifts token/compute cost from read time to write time. Dynamic prompt injection can also invalidate KV prefix caches if not structured carefully.
-2. **The Lossy Compression Trap:** Turning frames into text triples discards visual details the ingest model didn't know mattered yet. Raw-frame pointers + zoom-in are mandatory to mitigate this.
-3. **VLM Over-Trust of Noisy Graphs:** If upstream trackers drop IDs or emit hallucinated edges, VLMs tend to trust structured graph text over the actual pixels.
-4. **"Bitter Lesson" Boundary:** Static single-image 2D scene graphs are steadily being absorbed by stronger native VLMs. Graphs remain defensible where **long time horizons, 3D/embodied persistence, or auditable/verifiable reasoning** make raw-pixel context infeasible.
-
----
-
-## Open Research Questions
-
-- **Long-occlusion Re-ID:** How to reliably merge an entity node back when it leaves the frame for minutes or reappears across camera cuts?
-- **Granularity & Hierarchical Abstraction:** How to avoid exploding into thousands of noisy micro-edges (`near`, `next_to`) and instead roll micro-transitions up into meaningful macro-event nodes?
-- **Bounded Streaming Memory:** On an hours-long stream, what pruning/forgetting policy preserves long-range causal chains without unbounded graph growth?
+1. **Hidden upkeep cost:** Building and updating a graph doesn't make tokens free—it moves the work from *reading* time to *writing/indexing* time. Also, constantly reshuffling what you inject into a prompt can break the model's built-in speed/cost reuse of repeated prompt beginnings (KV prefix caching).
+2. **Throwing away details too early (lossy compression):** If a fast model summarizes a frame as *"two players near a wall"* and misses a subtle symbol or gesture, the graph will never know it was there. Keeping links back to raw frames is how you fight this.
+3. **VLMs blindly trusting a bad graph:** If the tracker mixes up two people or records a false connection, VLMs tend to believe the clean text graph over what is actually in the picture.
+4. **Don't build what bigger models will absorb:** For simple *single-image* questions, newer VLMs already do fine without graphs. Graphs stay useful where **long time horizons, 3D worlds, or step-by-step audit trails** make stuffing raw frames into context impossible.
 
 ---
 
-## Leads & References to Revisit
+## Open Questions
 
-- **Research subfields:** Online / Dynamic Video Scene Graph Generation (VidSGG), Event-Based Video Scene Graphs (EVSG), Functional 3D Scene Graphs, Streaming Multimodal Memory.
-- **Notable papers & benchmarks:**
-  - *A-Mem* (Xu et al., NeurIPS 2025) & *FlexA-Mem* (2026) — Zettelkasten-inspired evolving agent memory.
-  - *UniGoal* (CVPR 2025) & *Open-Vocabulary Functional 3D Scene Graphs* (CVPR 2025) — online 3D scene graphs for embodied agents.
-  - *SceneGraphVLM* (2026) & *GraphThinker* (2026) — compact RL-trained VLMs for dynamic video scene graphs and event-graph reasoning.
-  - *GraphVLM* (CVPR 2026) — benchmarking VLMs on multimodal graph learning.
-  - Benchmarks: Action Genome, PVSG, StreamingBench.
+- **Re-identifying things after long gaps:** If a person or object leaves the screen for two minutes and comes back from a different angle, how do we reliably reconnect it to the same graph node (re-identification)?
+- **Avoiding clutter:** How do we stop the graph from filling up with thousands of useless micro-connections (*"near"*, *"next to"*) and instead group small actions into meaningful higher-level events?
+- **Forgetting cleanly:** On an hours-long continuous stream, what old details can we safely summarize or delete without losing long-range cause-and-effect chains?
+
+---
+
+## Keywords & Papers to Look Up Later
+
+- **Search terms:** Dynamic Video Scene Graph Generation (VidSGG), Event-Based Video Scene Graphs (EVSG), 3D Scene Graphs, Streaming Video Memory.
+- **Papers / benchmarks:** *A-Mem* (NeurIPS 2025) & *FlexA-Mem* (Zettelkasten-style agent memory), *SceneGraphVLM*, *GraphThinker*, *UniGoal*, *GraphVLM*, and video benchmarks like *Action Genome*, *PVSG*, and *StreamingBench*.

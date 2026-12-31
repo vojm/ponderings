@@ -6,7 +6,7 @@ tags:
   - context-compression
   - information-theory
   - quantization
-  - agentic-memory
+  - memory
   - evaluation
 related:
   - "[[2026-12-31-graphs-for-continuous-vlm-context]]"
@@ -15,38 +15,37 @@ related:
 # Conversation Compression, Semantic Survival, and Parameter Golf
 
 ## Original Questions
-> **ConvoGraph / MemPalace:** Which parts of a conversation carry the meaning, how far can it be compressed, and how do you measure what survives a migration?
+> **ConvoGraph / MemPalace:** Which parts of a conversation carry the meaning, how far can it be compressed, and how do you measure what survives when you move it to a new chat or model (migration)?
 >
-> **Parameter Golf:** How well do ideas like bits-per-byte and quantization carry over to conversation compression?
+> **Parameter Golf:** How well do ideas from shrinking AI models—like measuring how tightly text is packed (bits-per-byte) and storing less-important numbers with lower precision (quantization)—carry over to shrinking conversations?
 
 ---
 
 ## Core Intuition
 
-- Context compaction / memory migration (moving long chat state across turns, sessions, or models) is fundamentally a **lossy compression** problem—closer to rate-distortion theory than simple summarization.
-- Borrowing metrics from model/text compression (like **bits-per-byte** and **quantization**) could give a more rigorous way to measure *compression ratio vs. semantic retention* rather than relying on vibes-based summary quality.
-- Not all parts of a conversation have equal entropy: decisions, constraints, unresolved bugs, and entity state carry high semantic weight, whereas phrasing, dead ends, and boilerplate carry low weight.
+- Shrinking a long conversation so it fits into a smaller prompt—or carries over cleanly to a fresh session/model—is really **compression that loses some detail on purpose** (lossy compression).
+- Right now, people mostly summarize chats by "vibes." Borrowing ideas from data and model compression—specifically tracking the trade-off between **how small you make it vs. how much meaning gets lost** (rate-distortion)—could give us a real way to measure compression quality.
+- Not every sentence in a chat matters equally: final decisions, hard rules, unresolved bugs, and core facts carry high value, while back-and-forth phrasing and abandoned dead ends can be heavily squeezed.
 
 ---
 
-## Critical Counterpoints & Risks
+## Watch-Outs & Risks
 
-- **BPE tokenizer trap:** Shorter text doesn't always equal fewer tokens—unfamiliar shorthand or aggressive abbreviation can split BPE merges and *increase* token counts while degrading model reasoning.
-- **Task-dependent distortion:** What "survives" depends heavily on the *future* query, which isn't known at compression time (same lossy-compression trap as in [[2026-12-31-graphs-for-continuous-vlm-context]]).
-- **Measuring semantic survival is hard:** Embedding cosine similarity often misses subtle constraint loss (e.g., dropping a single `"do not"` or an edge-case requirement barely moves an embedding vector).
+- **Shorter text isn't always fewer tokens:** AI models split text into common word chunks (BPE tokenization). Inventing weird abbreviations (`usr_cfg_upd`) can break those chunks apart, actually costing *more* tokens and confusing the model compared to plain English.
+- **You don't know what future-you will ask:** When you throw away details during compression, you might accidentally delete the one detail a follow-up question needed (the same early-compression trap in [[2026-12-31-graphs-for-continuous-vlm-context]]).
+- **Similarity scores miss tiny fatal mistakes:** Standard meaning-similarity checks (embedding similarity) can say two summaries are 98% alike even when one dropped a single critical `"do not"` rule.
 
 ---
 
 ## Open Questions
 
-- Can we define a clean **rate-distortion curve** for conversation migration: *compressed token budget* vs. *downstream task/constraint recall* across a benchmark of migrated threads?
-- What is the conversation equivalent of **mixed-precision quantization** (e.g., keeping constraints/code diffs verbatim at "FP16" while quantizing older brainstorming turns to coarse "INT4" summaries)?
-- Which representation compresses better *per surviving fact*—structured graph/state notes, dense bulleted invariants, or hierarchical timelines with raw-turn pointers?
+- Could we plot a simple trade-off curve for chat compression: **tokens spent** vs. **how many real rules/facts survive** after moving a conversation into a fresh chat?
+- What would "different detail levels for different parts of a chat" (mixed-precision quantization) look like—e.g., keeping rules and code diffs word-for-word at full detail, while squeezing older brainstorming into rough one-liners?
+- Which format preserves the most real meaning per token: linked notes/graphs, a tight bullet list of current facts/rules, or a compressed timeline with pointers back to the original messages?
 
 ---
 
-## Leads & References
+## Keywords & Leads to Look Up Later
 
-- Information-theoretic & prompt compression: LLMLingua, AutoCompressors / ICAE, dynamic patching (Byte Latent Transformer / H-Net), SuperBPE.
-- Compact structured wire formats (e.g., TSV / YAML / TOON vs. verbose JSON).
-- Memory & migration benchmarks: LongMemEval, LoCoMo.
+- **Search terms:** prompt compression, rate-distortion theory, BPE tokenization, compact wire formats (TSV / YAML / TOON vs. verbose JSON), dynamic patching (*Byte Latent Transformer* / *H-Net*).
+- **Tools & benchmarks:** *LLMLingua*, *LongMemEval*, *LoCoMo*.

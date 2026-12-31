@@ -9,16 +9,16 @@ related: []
 # Title
 
 ## Original Question
-> Capture the raw question or spark as it came to mind.
+> Capture the raw question or spark in your own words.
 
 ## Core Intuition
-- 
+- Keep this in plain English; put crucial technical terms in `(parentheses)` so you can look them up later.
 
-## Critical Counterpoints & Risks
+## Watch-Outs & Risks
 - 
 
 ## Open Questions
 - 
 
-## Leads & References
+## Keywords & Leads to Look Up Later
 - 
