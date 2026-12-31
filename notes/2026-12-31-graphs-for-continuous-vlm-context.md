@@ -8,7 +8,8 @@ tags:
   - video-understanding
   - computer-vision
   - agentic-memory
-related: []
+related:
+  - "[[2026-12-31-conversation-compression-and-migration]]"
 ---
 
 # Graphs for Continuous-Frame VLM Context & Relationship Analysis
